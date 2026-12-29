@@ -1,3 +1,5 @@
+// Configura la compilación del frontend con Vite y React.
+
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 

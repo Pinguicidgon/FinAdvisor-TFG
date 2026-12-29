@@ -1,6 +1,9 @@
+# Asigna una distribución orientativa de activos según el perfil de riesgo.
+
 from app.schemas import AllocationItem, FinancialHealth, RiskAssessment
 
 
+# Pesos porcentuales de las carteras orientativas por perfil.
 ALLOCATIONS = {
     "conservative": {"Liquidez": 25, "Renta fija": 60, "Renta variable global": 15},
     "moderate": {"Liquidez": 10, "Renta fija": 45, "Renta variable global": 40, "Activos diversificadores": 5},

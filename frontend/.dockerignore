@@ -1,3 +1,5 @@
+# Excluye dependencias locales y archivos ya compilados del contexto de construcción.
+
 node_modules
 dist
 *.tsbuildinfo

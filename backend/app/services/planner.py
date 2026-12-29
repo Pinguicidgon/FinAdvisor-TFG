@@ -1,3 +1,5 @@
+# Coordina el motor financiero y la explicación para construir el resultado completo.
+
 from app.domain.allocation import propose_allocation
 from app.domain.health import assess_financial_health
 from app.domain.projection import project_plan
@@ -10,6 +12,7 @@ DISCLAIMER = "Prototipo académico. No constituye asesoramiento financiero ni ej
 
 
 def create_plan(data: FinancialProfileInput) -> PlanResult:
+    # Primero se calculan todos los resultados; el LLM solo interviene en la explicación.
     health = assess_financial_health(data)
     risk = assess_risk(data, health)
     allocation = propose_allocation(risk, health)

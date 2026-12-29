@@ -1,3 +1,5 @@
+# Excluye dependencias, datos locales, cachés y resultados de compilación.
+
 __pycache__/
 *.py[cod]
 .pytest_cache/

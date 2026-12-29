@@ -1,3 +1,5 @@
+# Pruebas del contrato de la API: estado del sistema y validación de entradas.
+
 import sys
 import unittest
 from pathlib import Path

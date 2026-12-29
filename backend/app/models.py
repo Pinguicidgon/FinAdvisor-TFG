@@ -1,3 +1,5 @@
+# Define el modelo de persistencia de los escenarios y sus datos originales.
+
 from datetime import datetime
 
 from sqlalchemy import DateTime, Integer, JSON, String, func

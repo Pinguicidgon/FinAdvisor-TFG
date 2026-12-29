@@ -1,3 +1,5 @@
+// Punto de entrada de React: inicia el portal y carga sus estilos.
+
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./BankApp";

@@ -1,3 +1,5 @@
+# Coordina la ejecución local de PostgreSQL, Ollama, la API y el portal web.
+
 name: finadvisor-tfg
 
 services:

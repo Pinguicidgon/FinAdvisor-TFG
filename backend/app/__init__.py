@@ -1,1 +1,1 @@
-"""FinAdvisor backend."""
+"""Paquete principal del servidor de FinAdvisor."""

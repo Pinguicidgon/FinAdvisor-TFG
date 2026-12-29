@@ -1,1 +1,1 @@
-"""Pure and reproducible financial domain services."""
+"""Motor financiero: cálculos deterministas y reproducibles."""

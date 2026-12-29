@@ -1,3 +1,5 @@
+# Define y valida los datos de entrada y salida de la API con Pydantic.
+
 from datetime import datetime
 from typing import Literal
 
@@ -110,6 +112,7 @@ class StoredPlan(BaseModel):
     objective: str
     created_at: datetime
     result: PlanResult
+    input_data: FinancialProfileInput | None = None
 
 
 class SystemStatus(BaseModel):

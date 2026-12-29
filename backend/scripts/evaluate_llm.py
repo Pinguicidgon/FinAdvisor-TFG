@@ -30,6 +30,7 @@ BASE = {
     "save_result": False,
 }
 
+# Cinco casos financieros del experimento original de la memoria.
 CASES = {
     "perfil_sano": {},
     "fondo_insuficiente": {"liquid_savings": 1500, "initial_investment": 0},
@@ -55,6 +56,7 @@ def run_case(url: str, name: str, overrides: dict) -> dict:
         headers={"Content-Type": "application/json"},
         method="POST",
     )
+    # Mide el tiempo completo de respuesta del endpoint de análisis.
     started = time.perf_counter()
     with urlopen(request, timeout=180) as response:
         result = json.loads(response.read().decode())
@@ -93,6 +95,7 @@ def main() -> None:
         writer.writeheader()
         writer.writerows(rows)
 
+    # Resume la latencia y la proporción de explicaciones aceptadas del LLM.
     latencies = [row["latency_seconds"] for row in rows]
     accepted = sum(row["explanation_source"] == "ollama" for row in rows)
     print(f"Resultados: {output.resolve()}")

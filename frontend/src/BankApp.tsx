@@ -1,28 +1,34 @@
+// Organiza el portal bancario simulado y la navegación entre sus apartados.
+
+import ContextHelp from "./ContextHelp";
 import { useEffect, useState, type ReactNode } from "react";
 import Advisor from "./App";
+import Faq from "./Faq";
+import { accounts, movements, advisorDefaults, totalBalance, monthlyBalance, monthlyOutflows, monthlySurplus, monthlyInvestment } from "./bankData";
 
-type View = "home" | "accounts" | "movements" | "investments" | "advisor" | "history" | "profile";
+type View = "home" | "accounts" | "movements" | "investments" | "advisor" | "history" | "profile" | "faq";
 type SystemStatus = { database: string; ollama: "ready" | "unavailable" | "model_missing"; model: string };
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 const money = { format: (value: number) => `${value.toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".")} €` };
-const accounts = [
-  { name: "Cuenta principal", type: "Cuenta corriente", iban: "ES•• •••• •••• •••• 4821", amount: 4895.24, theme: "primary" },
-  { name: "Cuenta Ahorro", type: "Ahorro disponible", iban: "ES•• •••• •••• •••• 1048", amount: 12000, theme: "saving" },
-];
-const movements = [
-  ["22 nov", "Nómina", "Ingresos", 2500, "N"], ["21 nov", "Mercado Central", "Alimentación", -84.65, "M"],
-  ["20 nov", "Alquiler vivienda", "Vivienda", -850, "V"], ["19 nov", "Transporte urbano", "Transporte", -32.4, "T"],
-  ["18 nov", "Aportación a cartera", "Inversión", -400, "I"], ["17 nov", "Restaurante", "Ocio", -46.8, "R"],
-  ["15 nov", "Suministros del hogar", "Hogar", -112.3, "S"], ["12 nov", "Suscripciones digitales", "Ocio", -28.99, "D"],
-] as const;
 const pages: Record<View, [string, string]> = {
   home: ["Resumen financiero", "Una visión clara de tu situación simulada"], accounts: ["Cuentas", "Saldos y productos del entorno de demostración"],
   movements: ["Movimientos", "Consulta y clasifica la actividad reciente"], investments: ["Inversiones", "Seguimiento educativo de tu cartera simulada"],
   advisor: ["Asesor financiero IA", "Diagnóstico explicable con cálculo determinista y LLM local"], history: ["Historial", "Escenarios guardados en la base de datos local"],
   profile: ["Perfil y privacidad", "Preferencias del prototipo y control de tus datos"],
+  faq: ["Preguntas frecuentes", "Educación financiera y funcionamiento del asesor"],
 };
-const menu: [View, string, string][] = [["home","Inicio","home"],["accounts","Cuentas","wallet"],["movements","Movimientos","list"],["investments","Inversiones","chart"],["advisor","Asesor IA","spark"],["history","Historial","clock"],["profile","Perfil","user"]];
+const helpQuestions: Record<Exclude<View, "faq">, string> = {
+  home: "¿Qué significa el excedente mensual?",
+  accounts: "¿Qué saldo usa el asesor como ahorro líquido?",
+  movements: "¿De dónde salen los gastos de referencia?",
+  investments: "¿Cómo se lee la distribución de la cartera?",
+  advisor: "¿Qué significa el horizonte de inversión?",
+  history: "¿Qué datos conserva un informe guardado?",
+  profile: "¿Cómo se usan los datos de esta demostración?",
+};
+const menu: [Exclude<View, "faq">, string, string][] = [["home","Inicio","home"],["accounts","Cuentas","wallet"],["movements","Movimientos","list"],["investments","Inversiones","chart"],["advisor","Asesor IA","spark"],["history","Historial","clock"],["profile","Perfil","user"]];
 
+// Mantiene la navegación y el estado de disponibilidad del sistema local.
 export default function BankApp() {
   const [view, setView] = useState<View>("home");
   const [open, setOpen] = useState(false);
@@ -36,21 +42,31 @@ export default function BankApp() {
   const navigate = (next: View) => { setView(next); setOpen(false); window.scrollTo({ top: 0, behavior: "smooth" }); };
   return <div className="bank-shell">
     <aside className={`bank-sidebar ${open ? "open" : ""}`}>
-      <div className="bank-brand"><span><Icon name="bank" /></span><div><strong>FinAdvisor</strong><small>Banca inteligente</small></div></div>
-      <nav>{menu.map(([key,label,icon]) => <button key={key} className={view === key ? "active" : ""} onClick={() => navigate(key)}><Icon name={icon}/><span>{label}</span>{key === "advisor" && <b>IA</b>}</button>)}</nav>
-      <div className="demo-box"><span>DEMO</span><strong>Entorno seguro</strong><p>Todos los productos y movimientos bancarios son simulados.</p></div>
-      <div className="side-profile"><span>RC</span><div><strong>Raúl Cid</strong><small>Perfil académico</small></div></div>
+      <div className="bank-brand"><span><Icon name="bank" /></span><div><strong>FinAdvisor</strong><small>Portal financiero</small></div></div>
+      <nav aria-label="Secciones de FinAdvisor">{menu.map(([key,label,icon]) => <button key={key} className={view === key || (view === "faq" && key === "advisor") ? "active" : ""} aria-current={view === key || (view === "faq" && key === "advisor") ? "page" : undefined} onClick={() => navigate(key)}><Icon name={icon}/><span>{label}</span></button>)}</nav>
+      <div className="demo-box"><strong>Proyecto académico</strong><p>Datos bancarios simulados.</p></div>
+      <button type="button" className="side-profile" onClick={() => navigate("profile")} aria-label="Abrir perfil de demostración"><span>RC</span><div><strong>Raúl Cid</strong><small>Perfil académico</small></div></button>
     </aside>
     <div className="bank-main">
       <header className="bank-topbar">
-        <button className="nav-toggle" onClick={() => setOpen(!open)}><Icon name="menu"/></button>
-        <div><span>Banca personal · entorno académico</span><h1>{pages[view][0]}</h1><p>{pages[view][1]}</p></div>
+        <button className="nav-toggle" aria-label="Menú de navegación" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="menu"/></button>
+        <div><h1>{pages[view][0]}</h1><p>{pages[view][1]}</p></div>
         <div className="top-actions"><SystemStatusBadge status={system}/><button className="top-avatar" onClick={() => navigate("profile")} aria-label="Abrir perfil">RC</button></div>
       </header>
       <main className="bank-content">
         {view === "home" && <Home go={navigate}/>} {view === "accounts" && <Accounts/>} {view === "movements" && <Movements/>}
         {view === "investments" && <Investments go={navigate}/>} {view === "profile" && <Profile/>}
-        {(view === "advisor" || view === "history") && <div className={`advisor-embed ${view === "history" ? "history-mode" : ""}`}>{view === "advisor" && <section className="connected-data"><Icon name="database"/><div><strong>Datos bancarios simulados precargados</strong><p>Los ingresos, gastos, ahorro e inversión inicial del cuestionario proceden del entorno bancario de demostración y pueden modificarse.</p></div></section>}<Advisor onOpenPlan={() => navigate("advisor")}/></div>}
+        {view === "faq" && <Faq onOpenAdvisor={() => navigate("advisor")}/>}
+        {view === "advisor" && <section className="connected-data advisor-help-link">
+          <Icon name="database"/>
+          <div><strong>Datos bancarios simulados</strong><p>El cuestionario utiliza los datos de banca como referencia. Si abres un escenario guardado, recupera sus datos originales.</p></div>
+          <button type="button" className="bank-primary" onClick={() => navigate("faq")}><Icon name="info"/> Preguntas frecuentes</button>
+        </section>}
+        {view !== "faq" && <ContextHelp key={view} topic={view} question={helpQuestions[view]}>
+          {view === "accounts" && <p>Cuenta Ahorro: {money.format(advisorDefaults.liquid_savings)}.</p>}
+          {view === "movements" && <p>Ingresos: {money.format(advisorDefaults.monthly_income)}. Gastos: {money.format(advisorDefaults.monthly_expenses)}. Aportación aparte: {money.format(monthlyInvestment)}.</p>}
+        </ContextHelp>}
+        <div hidden={view !== "advisor" && view !== "history"} className={`advisor-embed ${view === "history" ? "history-mode" : ""}`}><Advisor onOpenPlan={() => navigate("advisor")}/></div>
       </main>
       <footer className="bank-footer">FinAdvisor · Prototipo académico con datos bancarios simulados · No constituye asesoramiento financiero.</footer>
     </div>
@@ -63,19 +79,23 @@ function SystemStatusBadge({ status }: { status: SystemStatus | null | false }) 
   return <div className={`local-status ${ready ? "ready" : status === false ? "offline" : "checking"}`}><i/>{label}</div>;
 }
 
-function Home({ go }: { go: (v: View) => void }) { return <div className="bank-stack">
-  <section className="bank-welcome"><div><span className="demo-chip">Datos simulados</span><h2>Buenos días, Raúl</h2><p>Tu situación mantiene una capacidad de ahorro sólida. El asesor puede ayudarte a convertirla en un plan explicable.</p></div><button className="bank-primary" onClick={() => go("advisor")}><Icon name="spark"/> Analizar mi situación</button></section>
-  <section className="summary-cards"><article className="total-card"><span>Patrimonio financiero total</span><strong>{money.format(19895.24)}</strong><small>2 cuentas · 1 cartera simulada</small><p>↗ 4,8 % <em>evolución de demostración</em></p></article><Kpi icon="income" label="Ingresos mensuales" value="2.500 €" note="Estables" tone="green"/><Kpi icon="expense" label="Gastos mensuales" value="1.300 €" note="52 % de ingresos" tone="sand"/><Kpi icon="save" label="Capacidad de ahorro" value="1.200 €" note="48 % de ingresos" tone="blue"/></section>
-  <section className="bank-two"><Panel title="Evolución del patrimonio" subtitle="Últimos 6 meses · valores simulados" action="Ver cuentas" onAction={() => go("accounts")}><Chart/></Panel><Panel title="Distribución mensual" subtitle="Media estimada del mes"><div className="donut-layout"><div className="bank-donut"><span><strong>52 %</strong><small>gastos</small></span></div><div className="bank-legend"><p><i className="lg-expense"/>Gastos <strong>1.300 €</strong></p><p><i className="lg-saving"/>Ahorro <strong>800 €</strong></p><p><i className="lg-invest"/>Inversión <strong>400 €</strong></p></div></div></Panel></section>
+function Home({ go }: { go: (v: View) => void }) {
+  const expenseShare = advisorDefaults.monthly_expenses / advisorDefaults.monthly_income * 100;
+  const expensePct = Math.round(expenseShare);
+  const nonInvestmentShare = 100 - monthlyInvestment / advisorDefaults.monthly_income * 100;
+  return <div className="bank-stack">
+  <section className="bank-welcome"><div><h2>Tu situación financiera</h2><p>Consulta tus cuentas y movimientos o abre el asesor para generar un informe.</p></div><button className="bank-primary" onClick={() => go("advisor")}><Icon name="spark"/> Analizar mi situación</button></section>
+  <section className="summary-cards"><article className="total-card"><span>Patrimonio financiero total</span><strong>{money.format(totalBalance + 3000)}</strong><small>2 cuentas · 1 cartera simulada</small><p>↗ 4,8 % <em>evolución de demostración</em></p></article><Kpi icon="income" label="Ingresos mensuales" value={money.format(advisorDefaults.monthly_income)} note="Estables" tone="green"/><Kpi icon="expense" label="Gastos mensuales" value={money.format(advisorDefaults.monthly_expenses)} note={`${expensePct} % de ingresos`} tone="sand"/><Kpi icon="save" label="Capacidad de ahorro" value={money.format(monthlySurplus)} note={`${100 - expensePct} % de ingresos`} tone="blue"/></section>
+  <section className="bank-two"><Panel title="Evolución del patrimonio" subtitle="Últimos 6 meses · valores simulados" action="Ver cuentas" onAction={() => go("accounts")}><Chart/></Panel><Panel title="Distribución mensual" subtitle="Según los movimientos de noviembre"><div className="donut-layout"><div className="bank-donut" style={{ background: `conic-gradient(#c19a57 0 ${expenseShare}%, #4d8c68 ${expenseShare}% ${nonInvestmentShare}%, #173f2c ${nonInvestmentShare}% 100%)` }}><span><strong>{expensePct} %</strong><small>gastos</small></span></div><div className="bank-legend"><p><i className="lg-expense"/>Gastos <strong>{money.format(advisorDefaults.monthly_expenses)}</strong></p><p><i className="lg-saving"/>Ahorro <strong>{money.format(monthlyBalance)}</strong></p><p><i className="lg-invest"/>Inversión <strong>{money.format(monthlyInvestment)}</strong></p></div></div></Panel></section>
   <section className="bank-two"><Panel title="Mis productos" subtitle="Resumen de posiciones" action="Ver todos" onAction={() => go("accounts")}><div className="product-list">{accounts.map(a => <div className="product" key={a.name}><span><Icon name="wallet"/></span><div><strong>{a.name}</strong><small>{a.iban}</small></div><b>{money.format(a.amount)}</b></div>)}<div className="product"><span className="investment"><Icon name="chart"/></span><div><strong>Cartera de inversión</strong><small>Perfil moderado · simulada</small></div><b>3.000 €</b></div></div></Panel><Panel title="Últimos movimientos" subtitle="Cuenta principal" action="Ver todos" onAction={() => go("movements")}><MovementList data={movements.slice(0,4)}/></Panel></section>
-  <section className="ai-banner"><span><Icon name="spark"/></span><div><small>ASESOR FINANCIERO EXPLICABLE</small><h2>Convierte tus datos en un plan comprensible</h2><p>El motor calcula las cifras y un LLM open source ejecutado en local las explica en lenguaje claro.</p></div><button onClick={() => go("advisor")}>Abrir asesor →</button></section>
+
 </div>; }
 
-function Accounts() { return <div className="bank-stack"><section className="bank-notice"><Icon name="shield"/><div><strong>Información de demostración</strong><p>Los saldos, identificadores y productos son ficticios y contextualizan el funcionamiento del asesor.</p></div></section><section className="account-cards">{accounts.map((a,i) => <article className={a.theme} key={a.name}><div><span>{a.type}</span><b>{i ? "AHORRO" : "PRINCIPAL"}</b></div><h2>{a.name}</h2><p>{a.iban}</p><small>Saldo disponible</small><strong>{money.format(a.amount)}</strong><em>FIN ···· {i ? "1048" : "4821"}</em></article>)}</section><section className="bank-two"><Panel title="Actividad de la cuenta principal" subtitle="Movimientos más recientes"><MovementList data={movements.slice(0,6)}/></Panel><Panel title="Resumen de liquidez" subtitle="Disponibilidad inmediata"><div className="liquidity"><p><span>Cuenta corriente</span><strong>4.895,24 €</strong></p><p><span>Ahorro líquido</span><strong>12.000,00 €</strong></p><p className="liquid-total"><span>Total disponible</span><strong>16.895,24 €</strong></p><small>El asesor toma 12.000 € como ahorro líquido destinado al fondo de emergencia y la planificación.</small></div></Panel></section></div>; }
+function Accounts() { return <div className="bank-stack"><section className="bank-notice"><Icon name="shield"/><div><strong>Información de demostración</strong><p>Los saldos, identificadores y productos son ficticios y contextualizan el funcionamiento del asesor.</p></div></section><section className="account-cards">{accounts.map((a,i) => <article className={a.theme} key={a.name}><div><span>{a.type}</span><b>{i ? "AHORRO" : "PRINCIPAL"}</b></div><h2>{a.name}</h2><p>{a.iban}</p><small>Saldo disponible</small><strong>{money.format(a.amount)}</strong><em>FIN ···· {i ? "1048" : "4821"}</em></article>)}</section><section className="bank-two"><Panel title="Actividad de la cuenta principal" subtitle="Movimientos más recientes"><MovementList data={movements.slice(0,6)}/></Panel><Panel title="Resumen de liquidez" subtitle="Disponibilidad inmediata"><div className="liquidity"><p><span>Cuenta corriente</span><strong>{money.format(totalBalance - advisorDefaults.liquid_savings)}</strong></p><p><span>Ahorro líquido</span><strong>{money.format(advisorDefaults.liquid_savings)}</strong></p><p className="liquid-total"><span>Total disponible</span><strong>{money.format(totalBalance)}</strong></p><small>El asesor precarga el saldo de Cuenta Ahorro como ahorro líquido. Puedes ajustarlo antes de generar el informe.</small></div></Panel></section></div>; }
 
-function Movements() { const [filter,setFilter] = useState("Todos"); const filters=["Todos","Ingresos","Vivienda","Alimentación","Inversión","Ocio"]; const shown=filter === "Todos" ? movements : movements.filter(m => m[2] === filter); return <div className="bank-stack"><section className="movement-kpis"><div><span>Balance del mes</span><strong className="green-text">+945,86 €</strong><small>Según las operaciones visibles de la demo</small></div><div><span>Ingresos</span><strong>+2.500,00 €</strong></div><div><span>Salidas registradas</span><strong>−1.554,14 €</strong></div></section><Panel title="Actividad reciente" subtitle="Noviembre de 2026 · datos simulados"><div className="movement-filters">{filters.map(f => <button className={filter === f ? "active" : ""} onClick={() => setFilter(f)} key={f}>{f}</button>)}</div>{shown.length ? <MovementList data={shown}/> : <p className="no-data">No hay operaciones en esta categoría.</p>}</Panel></div>; }
+function Movements() { const [filter,setFilter] = useState("Todos"); const filters=["Todos","Ingresos","Vivienda","Alimentación","Inversión","Ocio"]; const shown=filter === "Todos" ? movements : movements.filter(m => m[2] === filter); return <div className="bank-stack"><section className="movement-kpis"><div><span>Balance del mes</span><strong className="green-text">{money.format(monthlyBalance)}</strong><small>Según las operaciones visibles de la demo</small></div><div><span>Ingresos</span><strong>{money.format(advisorDefaults.monthly_income)}</strong></div><div><span>Salidas registradas</span><strong>{money.format(-monthlyOutflows)}</strong><small>Gastos para el asesor: {money.format(advisorDefaults.monthly_expenses)}. La aportación a cartera se cuenta aparte.</small></div></section><Panel title="Actividad reciente" subtitle="Noviembre de 2026 · datos simulados"><div className="movement-filters">{filters.map(f => <button className={filter === f ? "active" : ""} onClick={() => setFilter(f)} key={f}>{f}</button>)}</div>{shown.length ? <MovementList data={shown}/> : <p className="no-data">No hay operaciones en esta categoría.</p>}</Panel></div>; }
 
-function Investments({ go }: { go: (v: View) => void }) { const allocation:[[string,number],[string,number],[string,number],[string,number]]=[["Renta fija",45],["Renta variable global",40],["Liquidez",10],["Activos diversificadores",5]]; return <div className="bank-stack"><section className="investment-head"><div><span>Cartera educativa simulada</span><h2>3.000,00 €</h2><p>Perfil de referencia: <strong>moderado</strong></p><small>La rentabilidad mostrada tiene fines de interfaz y no representa resultados reales.</small></div><div className="return-ring"><span><strong>+2,6 %</strong><small>variación demo</small></span></div></section><section className="bank-two"><Panel title="Distribución de la cartera" subtitle="Asignación orientativa actual"><div className="allocation-demo">{allocation.map(([n,v]) => <div key={n}><span>{n}</span><b>{v} %</b><i><em style={{width:`${v}%`}}/></i></div>)}</div></Panel><Panel title="Posiciones simuladas" subtitle="Valor actual de referencia"><div className="positions">{allocation.map(([n,v]) => <div key={n}><span>{n[0]}</span><div><strong>{n}</strong><small>{v}% de la cartera</small></div><b>{money.format(3000*v/100)}</b></div>)}</div></Panel></section><section className="plan-banner"><div><span>PLANIFICACIÓN INTELIGENTE</span><h2>¿Esta cartera encaja contigo?</h2><p>Calcula tu capacidad financiera, tolerancia a las pérdidas y horizonte antes de interpretar una distribución orientativa.</p></div><button className="bank-primary" onClick={() => go("advisor")}><Icon name="spark"/> Revisar con el asesor</button></section><section className="bank-legal"><Icon name="info"/><p>Esta sección forma parte de un prototipo académico. No permite contratar productos, introducir órdenes ni operar en mercados reales.</p></section></div>; }
+function Investments({ go }: { go: (v: View) => void }) { const allocation:[[string,number],[string,number],[string,number],[string,number]]=[["Renta fija",45],["Renta variable global",40],["Liquidez",10],["Activos diversificadores",5]]; return <div className="bank-stack"><section className="investment-head"><div><span>Cartera educativa simulada</span><h2>3.000,00 €</h2><p>Perfil de referencia: <strong>moderado</strong></p><small>La rentabilidad mostrada tiene fines de interfaz y no representa resultados reales.</small></div><div className="return-ring"><span><strong>+2,6 %</strong><small>variación demo</small></span></div></section><section className="bank-two"><Panel title="Distribución de la cartera" subtitle="Asignación orientativa actual"><div className="allocation-demo">{allocation.map(([n,v]) => <div key={n}><span>{n}</span><b>{v} %</b><i><em style={{width:`${v}%`}}/></i></div>)}</div></Panel><Panel title="Posiciones simuladas" subtitle="Valor actual de referencia"><div className="positions">{allocation.map(([n,v]) => <div key={n}><span>{n[0]}</span><div><strong>{n}</strong><small>{v}% de la cartera</small></div><b>{money.format(3000*v/100)}</b></div>)}</div></Panel></section><section className="plan-banner"><div><h2>Consultar al asesor</h2><p>Calcula tu capacidad financiera, tolerancia a las pérdidas y horizonte antes de interpretar una distribución orientativa.</p></div><button className="bank-primary" onClick={() => go("advisor")}><Icon name="spark"/> Revisar con el asesor</button></section><section className="bank-legal"><Icon name="info"/><p>Esta sección forma parte de un prototipo académico. No permite contratar productos, introducir órdenes ni operar en mercados reales.</p></section></div>; }
 
 function Profile() { return <div className="bank-stack"><section className="profile-hero"><span>RC</span><div><small>Perfil de demostración</small><h2>Raúl Cid</h2><p>Usuario del prototipo académico FinAdvisor</p></div><b>DEMO</b></section><section className="bank-two"><Panel title="Datos personales simulados" subtitle="Información utilizada en la experiencia"><div className="detail-list"><p><span>Nombre</span><strong>Raúl Cid</strong></p><p><span>Edad de referencia</span><strong>27 años</strong></p><p><span>Objetivo principal</span><strong>Crear patrimonio</strong></p><p><span>Residencia</span><strong>España</strong></p></div></Panel><Panel title="Privacidad y arquitectura" subtitle="Ejecución controlada en local"><div className="security-list"><p><Icon name="server"/><span><strong>LLM local</strong><small>llama3.2:3b mediante Ollama</small></span></p><p><Icon name="database"/><span><strong>Persistencia local</strong><small>PostgreSQL en contenedor Docker</small></span></p><p><Icon name="shield"/><span><strong>Sin operaciones reales</strong><small>Sin conexión con entidades bancarias</small></span></p></div></Panel></section><section className="architecture"><span>ARQUITECTURA EXPLICABLE</span><h2>Control de las cifras y del lenguaje</h2><div><article><b>01</b><strong>Motor financiero</strong><p>Valida y calcula salud, riesgo, distribución y escenarios.</p></article><article><b>02</b><strong>LLM open source</strong><p>Transforma resultados ya calculados en una explicación comprensible.</p></article><article><b>03</b><strong>Usuario</strong><p>Revisa los supuestos, las limitaciones y conserva la decisión final.</p></article></div></section></div>; }
 

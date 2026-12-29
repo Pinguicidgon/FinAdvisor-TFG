@@ -1,3 +1,5 @@
+# Pruebas de los cálculos financieros, perfiles, asignaciones y proyecciones.
+
 import sys
 import unittest
 from pathlib import Path

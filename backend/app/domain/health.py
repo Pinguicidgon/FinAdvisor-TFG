@@ -1,3 +1,5 @@
+# Calcula la salud financiera, los indicadores de liquidez y las alertas del escenario.
+
 from app.schemas import FinancialHealth, FinancialProfileInput, MetricResult
 
 
@@ -7,6 +9,7 @@ def _metric(value: float, score: int, good_threshold: int = 70) -> MetricResult:
 
 
 def assess_financial_health(data: FinancialProfileInput) -> FinancialHealth:
+    # Calcula el excedente antes de aportar y el colchón que queda tras la inversión inicial.
     cash_flow = data.monthly_income - data.monthly_expenses - data.monthly_debt_payments
     contribution_headroom = cash_flow - data.monthly_contribution
     savings_rate = cash_flow / data.monthly_income
@@ -17,11 +20,13 @@ def assess_financial_health(data: FinancialProfileInput) -> FinancialHealth:
     emergency_fund_target = essential_outflow * 6
     max_initial_investment = max(0, data.liquid_savings - essential_outflow * 3)
 
+    # La puntuación global combina ahorro (35 %), deuda (30 %) y fondo de emergencia (35 %).
     savings_score = round(max(0, min(100, savings_rate / 0.20 * 100)))
     debt_score = round(max(0, min(100, (0.40 - debt_ratio) / 0.40 * 100)))
     emergency_score = round(max(0, min(100, emergency_months / 6 * 100)))
     global_score = round(0.35 * savings_score + 0.30 * debt_score + 0.35 * emergency_score)
 
+    # Las alertas identifican restricciones de presupuesto, endeudamiento y liquidez.
     alerts: list[str] = []
     if cash_flow < 0:
         alerts.append("Los gastos y pagos de deuda superan los ingresos mensuales.")
@@ -42,6 +47,7 @@ def assess_financial_health(data: FinancialProfileInput) -> FinancialHealth:
     if debt_ratio <= 0.15:
         positives.append("La carga mensual de deuda es reducida.")
 
+    # Se condiciona la inversión si no hay excedente positivo, la aportación no encaja o falta fondo mínimo.
     return FinancialHealth(
         monthly_cash_flow=round(cash_flow, 2),
         contribution_headroom=round(contribution_headroom, 2),

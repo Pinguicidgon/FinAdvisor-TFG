@@ -1,3 +1,5 @@
+# Genera y valida las explicaciones de Ollama, con respaldo determinista.
+
 import json
 import logging
 import os
@@ -22,6 +24,7 @@ def _format_eur(value: float) -> str:
     return f"{value:,.2f}".replace(",", "_").replace(".", ",").replace("_", ".") + " €"
 
 
+# Construye una explicación de respaldo a partir de los datos ya calculados.
 def deterministic_sections(
     data: FinancialProfileInput,
     health: FinancialHealth,
@@ -53,6 +56,7 @@ def deterministic_sections(
     )
 
 
+# Comprueba que la respuesta del modelo tiene la estructura y el contenido permitidos.
 def _safe_llm_sections(raw: str) -> ExplanationSections | None:
     try:
         sections = ExplanationSections.model_validate(json.loads(raw))
@@ -67,7 +71,7 @@ def _safe_llm_sections(raw: str) -> ExplanationSections | None:
 
 
 def _qualitative_text(value: str) -> str:
-    """Remove quantitative tokens before a fact reaches the language model."""
+    """Elimina elementos cuantitativos antes de enviar un hecho al modelo de lenguaje."""
     cleaned = re.sub(r"[\d€$%]+", "", value)
     cleaned = re.sub(r"\s+", " ", cleaned).strip(" .,:;-")
     return cleaned or "objetivo personal indicado"
@@ -125,6 +129,7 @@ def explain_with_ollama(
         "La capacidad y la tolerancia limitan el nivel de riesgo recomendado, no se limitan entre sí.\n"
         + json.dumps(facts, ensure_ascii=False)
     )
+    # Se permite un segundo intento; si no hay una respuesta válida se usa el respaldo.
     for attempt in range(2):
         attempt_prompt = prompt
         if attempt:

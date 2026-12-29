@@ -1,3 +1,5 @@
+# Construye la imagen de Python e inicia la API con Uvicorn.
+
 FROM python:3.12-slim
 
 WORKDIR /app

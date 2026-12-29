@@ -1,0 +1,16 @@
+﻿timestamp_utc;case;latency_seconds;explanation_source;risk_profile;risk_score;health_score;investment_blocked;allocation_sum;scenario_count
+2026-12-13T18:29:08.118538+00:00;perfil_sano;53.863;ollama;moderate;59;100;False;1.0;3
+2026-12-13T18:29:38.181773+00:00;fondo_insuficiente;30.059;ollama;conservative;34;72;True;1.0;3
+2026-12-13T18:30:10.906705+00:00;aportacion_excesiva;32.718;ollama;conservative;34;94;True;1.0;3
+2026-12-13T18:30:34.042815+00:00;alta_tolerancia_baja_capacidad;23.132;ollama;conservative;34;67;True;1.0;3
+2026-12-13T18:31:29.961703+00:00;horizonte_corto;55.91;ollama;moderate;53;100;False;1.0;3
+2026-12-13T18:32:34.470212+00:00;perfil_sano;64.502;deterministic;moderate;59;100;False;1.0;3
+2026-12-13T18:32:55.923221+00:00;fondo_insuficiente;21.451;ollama;conservative;34;72;True;1.0;3
+2026-12-13T18:33:55.079738+00:00;aportacion_excesiva;59.143;ollama;conservative;34;94;True;1.0;3
+2026-12-13T18:34:18.852671+00:00;alta_tolerancia_baja_capacidad;23.769;ollama;conservative;34;67;True;1.0;3
+2026-12-13T18:35:21.790733+00:00;horizonte_corto;62.932;deterministic;moderate;53;100;False;1.0;3
+2026-12-13T18:36:24.674457+00:00;perfil_sano;62.869;deterministic;moderate;59;100;False;1.0;3
+2026-12-13T18:36:46.015889+00:00;fondo_insuficiente;21.344;ollama;conservative;34;72;True;1.0;3
+2026-12-13T18:37:42.064264+00:00;aportacion_excesiva;56.034;ollama;conservative;34;94;True;1.0;3
+2026-12-13T18:38:04.798760+00:00;alta_tolerancia_baja_capacidad;22.732;ollama;conservative;34;67;True;1.0;3
+2026-12-13T18:39:07.558910+00:00;horizonte_corto;62.748;deterministic;moderate;53;100;False;1.0;3

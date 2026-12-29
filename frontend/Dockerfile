@@ -1,3 +1,5 @@
+# Compila React y sirve los archivos estáticos mediante Nginx.
+
 FROM node:22-alpine AS build
 WORKDIR /app
 ARG VITE_API_URL=http://localhost:8000

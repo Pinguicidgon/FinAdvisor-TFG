@@ -1,3 +1,5 @@
+# Integra las pruebas del backend y la compilación del frontend en GitHub Actions.
+
 name: CI
 
 on:

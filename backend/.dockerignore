@@ -1,3 +1,5 @@
+# Excluye archivos locales y pruebas del contexto de construcción del backend.
+
 __pycache__
 *.pyc
 tests

@@ -1,3 +1,5 @@
+# Configura la conexión a la base de datos y la creación de sesiones de SQLAlchemy.
+
 import os
 
 from sqlalchemy import create_engine

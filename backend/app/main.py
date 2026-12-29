@@ -1,8 +1,11 @@
+# Define la API de FinAdvisor: estado del sistema, análisis, historial y ayuda contextual.
+
 import os
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException, Response, status
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import ValidationError
 from sqlalchemy import select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -12,6 +15,8 @@ from app.models import PlanRecord
 from app.schemas import FinancialProfileInput, PlanResult, StoredPlan, SystemStatus
 from app.services.explanation import get_ollama_status
 from app.services.planner import create_plan
+from app.services.guidance import GuidanceRequest, GuidanceResponse, explain_guidance
+from app.services.result_guidance import ResultGuidanceRequest, ResultGuidanceResponse, explain_result_guidance
 
 
 @asynccontextmanager
@@ -60,6 +65,18 @@ def system_status(db: Session = Depends(get_db)) -> SystemStatus:
     return SystemStatus(api="ok", database=database_status, ollama=ollama_status, model=model)
 
 
+@app.post("/api/v1/guidance", response_model=GuidanceResponse)
+def guidance(query: GuidanceRequest) -> GuidanceResponse:
+    return explain_guidance(query)
+
+
+# Solicita una explicación contextual independiente del cálculo y del guardado del plan.
+@app.post("/api/v1/guidance/result", response_model=ResultGuidanceResponse)
+def result_guidance(query: ResultGuidanceRequest) -> ResultGuidanceResponse:
+    return explain_result_guidance(query)
+
+
+# Calcula el escenario y, si el usuario lo solicita, guarda la entrada junto al resultado.
 @app.post("/api/v1/plans", response_model=PlanResult, status_code=status.HTTP_201_CREATED)
 def generate_plan(payload: FinancialProfileInput, db: Session = Depends(get_db)) -> PlanResult:
     result = create_plan(payload)
@@ -79,17 +96,31 @@ def generate_plan(payload: FinancialProfileInput, db: Session = Depends(get_db))
     return result
 
 
+# Devuelve los escenarios almacenados con sus datos de entrada originales.
 @app.get("/api/v1/plans", response_model=list[StoredPlan])
 def list_plans(limit: int = 6, db: Session = Depends(get_db)) -> list[StoredPlan]:
     limit = max(1, min(limit, 20))
-    records = db.scalars(select(PlanRecord).order_by(PlanRecord.created_at.desc()).limit(limit)).all()
+    records = db.scalars(select(PlanRecord).order_by(PlanRecord.created_at.desc(), PlanRecord.id.desc()).limit(limit)).all()
     plans: list[StoredPlan] = []
     for record in records:
         try:
             result = PlanResult.model_validate(record.result_data)
         except ValueError:
             continue
-        plans.append(StoredPlan(id=record.id, objective=record.objective, created_at=record.created_at, result=result))
+        # Recupera el cuestionario guardado sin recalcular el escenario original.
+        try:
+            input_data = FinancialProfileInput.model_validate(record.input_data)
+        except ValidationError:
+            input_data = None
+        result.plan_id = record.id
+        result.created_at = record.created_at
+        plans.append(StoredPlan(
+            id=record.id,
+            objective=record.objective,
+            created_at=record.created_at,
+            result=result,
+            input_data=input_data,
+        ))
     return plans
 
 
