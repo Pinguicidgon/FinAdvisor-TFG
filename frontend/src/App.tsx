@@ -315,7 +315,7 @@ function RecoveryExample({ loss }: { loss: number }) {
 function Results({ plan, snapshot }: { plan: Plan; snapshot: FinancialForm | null }) {
   const central = plan.projection.scenarios.find((item) => item.name === "central")!;
   const maxProjection = Math.max(0, ...plan.projection.scenarios.map((item) => item.final_real_value));
-  const sectionTitles = { summary: "Lectura general", health: "Salud financiera", risk: "Perfil de riesgo", allocation: "Distribución", next_step: "Siguiente revisión" };
+  const sectionTitles = { summary: "Lectura general", health: "Salud financiera", risk: "Perfil de riesgo", allocation: "Distribución", next_step: "A tener en cuenta" };
   return (
     <div className="results">
       <div className="result-head">
